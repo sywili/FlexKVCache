@@ -1,0 +1,14 @@
+build/
+out/
+.vs/
+.vscode/
+.cache/
+*.user
+*.suo
+*.pdb
+*.ilk
+vcpkg_installed/
+docs/
+*.bin
+*.dat
+*.tmp
