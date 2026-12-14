@@ -1,4 +1,5 @@
 build/
+build_release/
 out/
 .vs/
 .vscode/

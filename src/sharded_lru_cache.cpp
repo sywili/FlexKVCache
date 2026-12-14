@@ -69,7 +69,9 @@ CacheResult ShardedLRUCache::Get(const std::string& key) {
 
     auto map_it = shard.index.find(key);
     if (map_it == shard.index.end()) {
-        miss_count_.fetch_add(1, std::memory_order_relaxed);
+        shard.miss_count_.store(
+        shard.miss_count_.load(std::memory_order_relaxed) + 1,
+    std::memory_order_relaxed);
         return CacheResult{};
     }
 
@@ -79,7 +81,9 @@ CacheResult ShardedLRUCache::Get(const std::string& key) {
     BlockGuard guard(&pool_, list_it->block_id);
     const size_t sz = list_it->data_size;
 
-    hit_count_.fetch_add(1, std::memory_order_relaxed);
+        shard.hit_count_.store(
+        shard.hit_count_.load(std::memory_order_relaxed) + 1,
+        std::memory_order_relaxed);
     return CacheResult{std::move(guard), sz};
 }
 
@@ -171,6 +175,28 @@ size_t ShardedLRUCache::Size() const {
         all_size += shards_[i].index.size();
     }
     return all_size;
+}
+
+// 【作用】汇总读取所有分片的累计缓存命中次数（无锁原子读）。
+// 【入参】无。
+// 【返回】命中总次数。
+uint64_t ShardedLRUCache::HitCount() const noexcept {
+    uint64_t total = 0;
+    for (size_t i = 0; i < num_shards_; ++i) {
+        total += shards_[i].hit_count_.load(std::memory_order_relaxed);
+    }
+    return total;
+}
+
+// 【作用】汇总读取所有分片的累计缓存未命中次数（无锁原子读）。
+// 【入参】无。
+// 【返回】未命中总次数。
+uint64_t ShardedLRUCache::MissCount() const noexcept {
+    uint64_t total = 0;
+    for (size_t i = 0; i < num_shards_; ++i) {
+        total += shards_[i].miss_count_.load(std::memory_order_relaxed);
+    }
+    return total;
 }
 
 // 【作用】计算累计缓存命中率（Hit / (Hit + Miss)）。

@@ -158,6 +158,8 @@ private:
         mutable std::mutex mutex;             // 只保护当前这一个分片的独立互斥锁
         std::list<CacheEntry> lru_list;       // 本分片双向链表：表头(begin)=最热，表尾(end前)=最冷
         std::unordered_map<std::string, std::list<CacheEntry>::iterator> index;  // 哈希表：key -> 链表节点迭代器
+        std::atomic<uint64_t> hit_count_{0};   // 无锁原子统计：累计缓存命中次数（纯统计用 relaxed）
+        std::atomic<uint64_t> miss_count_{0};  // 无锁原子统计：累计缓存未命中次数（纯统计用 relaxed）
     };
 #ifdef _MSC_VER
 #pragma warning(pop)
@@ -182,9 +184,9 @@ private:
     size_t num_shards_ = 0;            // 分片房间总数（构造函数默认 64）
     std::unique_ptr<Shard[]> shards_;  // 装着 num_shards_ 个独立 Shard 房间的定长数组（含不可移动的 mutex）
     EvictCallback on_evict_;           // 淘汰冷块前触发的回调函数（为空则跳过，第 5 关接硬盘卸载）
+    std::atomic<uint64_t> hit_count_;   // 无锁原子统计：累计缓存命中次数（纯统计用 relaxed）
+    std::atomic<uint64_t> miss_count_;  // 无锁原子统计：累计缓存未命中次数（纯统计用 relaxed）
 
-    std::atomic<uint64_t> hit_count_{0};   // 无锁原子统计：累计缓存命中次数（纯统计用 relaxed）
-    std::atomic<uint64_t> miss_count_{0};  // 无锁原子统计：累计缓存未命中次数（纯统计用 relaxed）
 };
 
 }  // namespace flex_kv

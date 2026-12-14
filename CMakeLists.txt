@@ -8,6 +8,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(FLEX_KV_ENABLE_ASAN "Enable AddressSanitizer" ON)
 option(FLEX_KV_BUILD_TESTS "Build unit tests" ON)
+option(FLEX_KV_BUILD_BENCHMARKS "Build performance benchmarks" ON)
 
 # ==============================================================================
 # Common compiler options (must be placed BEFORE add_library / add_executable)
@@ -90,4 +91,12 @@ if(FLEX_KV_BUILD_TESTS)
     flex_kv_add_test(bloom_filter_test tests/bloom_filter_test.cpp)
     flex_kv_add_test(disk_tier_test tests/disk_tier_test.cpp)
     set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT disk_tier_test)
+endif()
+
+# ==============================================================================
+# Performance Benchmarks (Zero-dependency C++17 micro & scenario benchmarks)
+# ==============================================================================
+if(FLEX_KV_BUILD_BENCHMARKS)
+    add_executable(kv_cache_bench bench/kv_cache_bench.cpp)
+    target_link_libraries(kv_cache_bench PRIVATE flex_kv)
 endif()
